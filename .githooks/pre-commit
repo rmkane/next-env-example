@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs lint and type checks before each commit. Install with `make install-hooks`.
+# Checks the working tree, so unstaged changes are included.
+
+if ! make check; then
+  echo "pre-commit: 'make check' failed, commit aborted." >&2
+  exit 1
+fi
