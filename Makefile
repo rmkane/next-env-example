@@ -63,8 +63,12 @@ typecheck: ## Run the type checker
 	@$(PNPM) exec next typegen
 	@$(PNPM) exec tsc --noEmit
 
+.PHONY: test
+test: ## Run the unit tests
+	@$(PNPM) test
+
 .PHONY: check
-check: lint typecheck ## Run all pre-commit checks
+check: lint typecheck test ## Run all pre-commit checks
 
 ##@ Docker
 

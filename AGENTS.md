@@ -47,13 +47,13 @@ In Markdown, put blank lines around headings, lists and code blocks, and number 
 
 | Changed | Run |
 | --- | --- |
-| Any code | `make check` (lint and type check) |
+| Any code | `make check` (lint, type check and unit tests) |
 | Routes, components or Next.js config | `make build` |
 | Env handling, links or Docker files | `make verify` (needs Docker) |
 
 Run `make install-hooks` once per clone to install the pre-commit hook, which runs `make check`. Do not bypass it with `--no-verify`.
 
-There is no unit test suite; `make verify` is the end-to-end test. If you change the behavior it covers, update `scripts/verify.sh`.
+Unit tests use Vitest and sit next to the code as `*.test.ts(x)`. Add or update one when behavior changes. Vitest cannot render `async` Server Components, so `make verify` covers those end to end; if you change that behavior, update `scripts/verify.sh`.
 
 Also confirm:
 

@@ -60,7 +60,15 @@ Stop it and run it again with another URL: the links change with no rebuild.
 | Source | mounted, with hot reload | built into the image |
 | `.env` | read from the mounted source | never in the image |
 
-## Verify
+## Test
+
+Run the unit tests, which need no Docker:
+
+```sh
+make test
+```
+
+Test the production image end to end:
 
 ```sh
 make verify
@@ -75,7 +83,7 @@ This builds the production image once and checks that:
 
 ## Contributing
 
-Run `make install-hooks` once per clone. It sets git's `core.hooksPath` to [`.githooks/`](.githooks), so `make check` (lint and type check) runs before each commit. Undo it with `git config --local --unset core.hooksPath`.
+Run `make install-hooks` once per clone. It sets git's `core.hooksPath` to [`.githooks/`](.githooks), so `make check` (lint, type check and unit tests) runs before each commit. Undo it with `git config --local --unset core.hooksPath`.
 
 ## Limitations
 
