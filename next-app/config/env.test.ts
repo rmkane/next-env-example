@@ -19,8 +19,8 @@ describe("getExternalApiUrl", () => {
     expect(() => getExternalApiUrl()).toThrow("EXTERNAL_API_URL is not configured");
   });
 
-  it("throws when the variable is not an absolute URL", () => {
-    vi.stubEnv("EXTERNAL_API_URL", "api.example.com");
-    expect(() => getExternalApiUrl()).toThrow("not a valid absolute URL");
+  it("throws when the variable is not an http(s) URL", () => {
+    vi.stubEnv("EXTERNAL_API_URL", "localhost:8080");
+    expect(() => getExternalApiUrl()).toThrow("must be an http(s) URL");
   });
 });

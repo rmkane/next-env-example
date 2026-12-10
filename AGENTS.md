@@ -12,6 +12,7 @@ The Next.js app is in `next-app/` (there is no `src/`; `@/*` maps to `next-app/*
 
 - `next-app/config/env.ts`: the only place that reads `EXTERNAL_API_URL`
 - `next-app/config/links.ts`: link tree data (`apiLink: true` means external API host)
+- `next-app/lib/`: pure helpers with no env or React dependencies
 - `next-app/app/page.tsx`: reads the URL per request and passes it down
 - `next-app/components/`: client-side `LinkTree` and `LinkItem`
 - `next-app/instrumentation.ts`: validates the variable at startup
