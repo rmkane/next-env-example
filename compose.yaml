@@ -8,4 +8,6 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     environment:
-      EXTERNAL_API_URL: ${EXTERNAL_API_URL:?set it when starting the container}
+      # No value: passed through from the machine running the container, as a
+      # cluster would inject it. Not needed to build the image.
+      - EXTERNAL_API_URL

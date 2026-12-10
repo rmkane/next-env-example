@@ -39,11 +39,13 @@ Open <http://localhost:3000>. Each link shows where it points. No API is include
 | Local | `EXTERNAL_API_URL=https://api.example.com make dev` | your shell |
 | Dev container | `make docker-dev` | `next-app/.env` |
 | Dev container | `EXTERNAL_API_URL=https://api.example.com make docker-dev` | your shell |
-| Production container | `EXTERNAL_API_URL=https://api.example.com make docker-prod` | your shell (required) |
+| Production container | `EXTERNAL_API_URL=https://api.example.com make docker-prod` | your shell only |
 
 A real environment variable always wins over `.env`. `make dev` and `make docker-dev` create `next-app/.env` from [`.env.example`](next-app/.env.example) if it is missing. All of these use port 3000; stop containers with `make docker-down`.
 
-To run the production image without Compose:
+Building the production image never needs the variable. Running it without one starts the container, but every page returns HTTP 500 and the log says `EXTERNAL_API_URL is not configured`.
+
+To simulate a cluster, build once and inject the variable as a pod spec would:
 
 ```sh
 make docker-build

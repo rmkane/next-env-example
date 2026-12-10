@@ -81,13 +81,13 @@ docker-build: ## Build the production image (no API URL needed)
 	@docker build -t next-env-example:latest $(APP)
 
 .PHONY: docker-prod
-docker-prod: docker-build ## Run the production container (requires EXTERNAL_API_URL)
+docker-prod: docker-build ## Run the production container with this machine's EXTERNAL_API_URL
 	@$(COMPOSE_PROD) up --no-build
 
 .PHONY: docker-down
 docker-down: ## Stop and remove dev and production containers
 	@$(COMPOSE_DEV) down --volumes
-	@EXTERNAL_API_URL=unused $(COMPOSE_PROD) down
+	@$(COMPOSE_PROD) down
 
 .PHONY: verify
 verify: docker-build ## Test the production image against several API URLs
