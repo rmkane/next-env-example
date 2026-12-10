@@ -1,26 +1,39 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { getExternalApiUrl } from "@/config/env";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getApiUrls } from "@/config/env";
+
+beforeEach(() => {
+  vi.stubEnv("USERS_API_URL", "https://users.example.com");
+  vi.stubEnv("BILLING_API_URL", "https://billing.example.com");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("getExternalApiUrl", () => {
-  it("reads the variable on every call", () => {
-    vi.stubEnv("EXTERNAL_API_URL", "https://api-a.example.com");
-    expect(getExternalApiUrl()).toBe("https://api-a.example.com");
-
-    vi.stubEnv("EXTERNAL_API_URL", "https://api-b.example.com");
-    expect(getExternalApiUrl()).toBe("https://api-b.example.com");
+describe("getApiUrls", () => {
+  it("maps each API to its own variable", () => {
+    expect(getApiUrls()).toEqual({
+      users: "https://users.example.com",
+      billing: "https://billing.example.com",
+    });
   });
 
-  it.each([undefined, ""])("throws when the variable is %j", (value) => {
-    vi.stubEnv("EXTERNAL_API_URL", value);
-    expect(() => getExternalApiUrl()).toThrow("EXTERNAL_API_URL is not configured");
+  it("reads the variables on every call", () => {
+    getApiUrls();
+    vi.stubEnv("USERS_API_URL", "https://changed.example.com");
+
+    expect(getApiUrls().users).toBe("https://changed.example.com");
   });
 
-  it("throws when the variable is not an http(s) URL", () => {
-    vi.stubEnv("EXTERNAL_API_URL", "localhost:8080");
-    expect(() => getExternalApiUrl()).toThrow("must be an http(s) URL");
+  describe.each(["USERS_API_URL", "BILLING_API_URL"])("%s", (name) => {
+    it.each([undefined, ""])("throws when it is %j", (value) => {
+      vi.stubEnv(name, value);
+      expect(() => getApiUrls()).toThrow(`${name} is not configured`);
+    });
+
+    it("throws when it is not an http(s) URL", () => {
+      vi.stubEnv(name, "localhost:8080");
+      expect(() => getApiUrls()).toThrow(`${name} must be an http(s) URL`);
+    });
   });
 });

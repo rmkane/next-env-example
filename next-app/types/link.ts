@@ -1,8 +1,10 @@
+import type { ApiName } from "@/types/api";
+
 export interface LinkEntry {
   label: string;
   /** Root-relative path, e.g. `/docs`. */
   path: string;
-  /** Resolve `path` against EXTERNAL_API_URL instead of this app's host. */
-  apiLink?: boolean;
+  /** API whose host `path` belongs to. Omit for a link within this app. */
+  api?: ApiName;
   children?: LinkEntry[];
 }

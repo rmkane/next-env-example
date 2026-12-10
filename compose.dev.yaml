@@ -9,9 +9,10 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     environment:
-      # No value: passed through only if set on the host. Otherwise Next.js reads
+      # No values: passed through only if set on the host. Otherwise Next.js reads
       # the bind-mounted next-app/.env.
-      - EXTERNAL_API_URL
+      - USERS_API_URL
+      - BILLING_API_URL
     volumes:
       - ./next-app:/app
       # Keep the container's Linux dependencies and build output off the host.

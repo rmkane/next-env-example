@@ -1,4 +1,4 @@
-# Production image. EXTERNAL_API_URL is deliberately absent: supply it at runtime.
+# Production image. The *_API_URL variables are deliberately absent: supply them at runtime.
 FROM node:24-alpine AS base
 RUN corepack enable
 WORKDIR /app

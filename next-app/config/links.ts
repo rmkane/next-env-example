@@ -7,14 +7,19 @@ export const links: LinkEntry[] = [
     path: "/docs",
     children: [
       {
-        label: "Swagger UI",
+        label: "Users API",
         path: "/swagger-ui/index.html",
-        apiLink: true,
-        children: [
-          { label: "OpenAPI JSON", path: "/v3/api-docs", apiLink: true },
-        ],
+        api: "users",
+        children: [{ label: "OpenAPI JSON", path: "/v3/api-docs", api: "users" }],
+      },
+      {
+        label: "Billing API",
+        path: "/swagger-ui/index.html",
+        api: "billing",
+        children: [{ label: "OpenAPI JSON", path: "/v3/api-docs", api: "billing" }],
       },
     ],
   },
-  { label: "API health", path: "/actuator/health", apiLink: true },
+  { label: "Users health", path: "/actuator/health", api: "users" },
+  { label: "Billing health", path: "/actuator/health", api: "billing" },
 ];

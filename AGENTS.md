@@ -4,25 +4,30 @@ For Next.js information see next-app/AGENTS.md
 
 ## Goal
 
-Minimal example of runtime-configurable external links: one Docker image, built once, whose API links follow `EXTERNAL_API_URL` at container start. Keep it minimal. See README.md for usage.
+Minimal example of runtime-configurable external links: one Docker image, built once, whose links to several APIs follow `USERS_API_URL` and `BILLING_API_URL` at container start. Keep it minimal. See README.md for usage.
 
 ## Layout
 
 The Next.js app is in `next-app/` (there is no `src/`; `@/*` maps to `next-app/*`). Compose files, Makefile and scripts are at the repo root.
 
-- `next-app/config/env.ts`: the only place that reads `EXTERNAL_API_URL`
-- `next-app/config/links.ts`: link tree data (`apiLink: true` means external API host)
+- `next-app/config/env.ts`: the only place that reads the `*_API_URL` variables
+- `next-app/config/links.ts`: link tree data (`api: "<name>"` means that API's host)
+- `next-app/types/api.ts`: the list of API names
 - `next-app/lib/`: pure helpers with no env or React dependencies
-- `next-app/app/page.tsx`: reads the URL per request and passes it down
-- `next-app/components/`: client-side `LinkTree` and `LinkItem`
-- `next-app/instrumentation.ts`: validates the variable at startup
+- `next-app/app/page.tsx`: reads the URLs per request and passes them down
+- `next-app/components/`: two parallel client-side versions, on purpose, both rendering through the shared `link-anchor.tsx`
+  - `props/`: takes the URLs as a prop
+  - `context/`: reads the URLs with `useApiUrls()`; must never take them as a prop
+- `next-app/instrumentation.ts`: validates the variables at startup
 
 ## Rules
 
-- Never use `NEXT_PUBLIC_*` or `env` in `next.config.ts` for the API URL. Both bake it in at build time.
-- Read the URL only after `await connection()`. `cacheComponents` is on, so that component must be inside `<Suspense>`.
-- Client components get the URL through props, never from `process.env`.
-- Never add a build `ARG`, `ENV` or default for `EXTERNAL_API_URL` to the production Dockerfile or `compose.yaml`.
+- Never use `NEXT_PUBLIC_*` or `env` in `next.config.ts` for API URLs. Both bake them in at build time.
+- Read the URLs only after `await connection()`. `cacheComponents` is on, so that component must be inside `<Suspense>`. Keep `ApiUrlsProvider` there too, not in the root layout.
+- Client components get the URLs through props or `useApiUrls()`, never from `process.env`.
+- Everything in `ApiUrls` is sent to the browser. Never add internal-only URLs or secrets.
+- To add an API, follow "Add an API" in README.md.
+- Never add a build `ARG`, `ENV` or default for a `*_API_URL` variable to the production Dockerfile or `compose.yaml`.
 - Keep `.env*` in `.dockerignore`. Standalone output copies any `.env` it finds into the image.
 - Keep `.env` in `next-app/`, not the repo root, where Compose would read it and silently configure production.
 - Use `<a>` for API links and `next/link` for internal links.

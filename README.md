@@ -1,24 +1,53 @@
 # Next.js runtime environment example
 
-A minimal Next.js app whose API links are configured **when the container starts**, not when the image is built. Build one image, then point it at a different API in each environment.
+A minimal Next.js app whose API links are configured **when the container starts**, not when the image is built. Build one image, then point it at different APIs in each environment.
 
-Next.js inlines `NEXT_PUBLIC_*` variables into the browser bundle during `next build`, which would tie each image to one API. This app uses an ordinary server-side variable, `EXTERNAL_API_URL`, instead.
+Next.js inlines `NEXT_PUBLIC_*` variables into the browser bundle during `next build`, which would tie each image to one environment. This app uses ordinary server-side variables instead, one per API:
+
+| API | Variable |
+| --- | --- |
+| `users` | `USERS_API_URL` |
+| `billing` | `BILLING_API_URL` |
 
 ## How it works
 
 1. [`app/page.tsx`](next-app/app/page.tsx) calls `await connection()`, so its links render on each request rather than at build time.
-2. [`config/env.ts`](next-app/config/env.ts) reads `EXTERNAL_API_URL`. It is server-only: importing it from a client component fails the build.
-3. The page passes the URL as a prop to the client-side [`LinkTree`](next-app/components/link-tree.tsx).
-4. [`LinkItem`](next-app/components/link-item.tsx) resolves entries marked `apiLink: true` against that URL. Other entries stay on the app's own host.
+2. [`config/env.ts`](next-app/config/env.ts) reads and checks the variables. It is server-only: importing it from a client component fails the build.
+3. The page hands the URLs to two client-side link trees, shown side by side (see [Props or context](#props-or-context)).
+4. [`resolveHref`](next-app/lib/links.ts) resolves entries that name an `api` against that API's URL. Other entries stay on the app's own host.
 
 Links are listed in [`config/links.ts`](next-app/config/links.ts):
 
 ```ts
-{ label: "Docs", path: "/docs" },                                // this app
-{ label: "API health", path: "/actuator/health", apiLink: true } // EXTERNAL_API_URL
+{ label: "Docs", path: "/docs" },                                    // this app
+{ label: "Users health", path: "/actuator/health", api: "users" },   // USERS_API_URL
+{ label: "Billing health", path: "/actuator/health", api: "billing" } // BILLING_API_URL
 ```
 
-The URL is visible to anyone who views the page, so do not put secrets in it.
+### Props or context
+
+The browser cannot read the server's environment, so the server must hand the URLs over. The page shows two ways to do it, with identical links:
+
+| | Props (left) | Context (right) |
+| --- | --- | --- |
+| Components | [`LinkTree`](next-app/components/props/link-tree.tsx), [`LinkItem`](next-app/components/props/link-item.tsx) | [`ContextLinkTree`](next-app/components/context/context-link-tree.tsx), [`ContextLinkItem`](next-app/components/context/context-link-item.tsx) |
+| How the URLs travel | passed through every level | [`ApiUrlsProvider`](next-app/components/context/api-urls-provider.tsx) once, then `useApiUrls()` where needed |
+| Good for | a few levels | deeply nested or scattered components |
+| Trade-off | every level must accept the prop | fails if no provider is above it |
+
+Every URL is visible to anyone who views the page, so do not include secrets or internal-only addresses.
+
+### Add an API
+
+For example, to add `orders`:
+
+1. Add `"orders"` to `ApiName` in [`types/api.ts`](next-app/types/api.ts).
+2. Add `orders: requireUrl("ORDERS_API_URL")` in [`config/env.ts`](next-app/config/env.ts). The type check fails until you do.
+3. Add `ORDERS_API_URL` to [`.env.example`](next-app/.env.example), your own `next-app/.env`, [`compose.yaml`](compose.yaml) and [`compose.dev.yaml`](compose.dev.yaml).
+4. Add it to [`scripts/verify.sh`](scripts/verify.sh) and to the test fixtures that list every API.
+5. Use `api: "orders"` in [`config/links.ts`](next-app/config/links.ts).
+
+The components do not change.
 
 ## Quick start
 
@@ -29,30 +58,38 @@ make install
 make dev
 ```
 
-Open <http://localhost:3000>. Each link shows where it points. No API is included, so the API links only load if something is running at `EXTERNAL_API_URL`.
+Open <http://localhost:3000>. Each link shows where it points. No APIs are included, so their links only load if something is running at those URLs.
 
-## Try changing the variable
+## Try changing the variables
 
-| Where | Command | API URL comes from |
+| Command | Runs | URLs come from |
 | --- | --- | --- |
-| Local | `make dev` | `next-app/.env` |
-| Local | `EXTERNAL_API_URL=https://api.example.com make dev` | your shell |
-| Dev container | `make docker-dev` | `next-app/.env` |
-| Dev container | `EXTERNAL_API_URL=https://api.example.com make docker-dev` | your shell |
-| Production container | `EXTERNAL_API_URL=https://api.example.com make docker-prod` | your shell only |
+| `make dev` | local dev server | your shell, else `next-app/.env` |
+| `make docker-dev` | dev container | your shell, else `next-app/.env` |
+| `make docker-prod` | production container | your shell only |
 
-A real environment variable always wins over `.env`. `make dev` and `make docker-dev` create `next-app/.env` from [`.env.example`](next-app/.env.example) if it is missing. All of these use port 3000; stop containers with `make docker-down`.
+To set them in your shell:
 
-Building the production image never needs the variable. Running it without one starts the container, but every page returns HTTP 500 and the log says `EXTERNAL_API_URL is not configured`.
+```sh
+export USERS_API_URL=https://users.example.com
+export BILLING_API_URL=https://billing.example.com
+```
 
-To simulate a cluster, build once and inject the variable as a pod spec would:
+A real environment variable always wins over `.env`, one variable at a time, so you can override just one. `make dev` and `make docker-dev` create `next-app/.env` from [`.env.example`](next-app/.env.example) if it is missing. All of these use port 3000; stop containers with `make docker-down`.
+
+Building the production image never needs the variables. Running it without them starts the container, but every page returns HTTP 500 and the log names the first missing one, such as `USERS_API_URL is not configured`.
+
+To simulate a cluster, build once and inject the variables as a pod spec would:
 
 ```sh
 make docker-build
-docker run --rm -p 3000:3000 -e EXTERNAL_API_URL=https://api.example.com next-env-example:latest
+docker run --rm -p 3000:3000 \
+  -e USERS_API_URL=https://users.example.com \
+  -e BILLING_API_URL=https://billing.example.com \
+  next-env-example:latest
 ```
 
-Stop it and run it again with another URL: the links change with no rebuild.
+Stop it and run it again with other URLs: the links change with no rebuild.
 
 ## Development and production containers
 
@@ -78,10 +115,10 @@ make verify
 
 This builds the production image once and checks that:
 
-- the same image serves two different API URLs, including in nested links
+- the same image serves two sets of API URLs, including in nested links
 - internal links stay on the app's host
-- the image has no `.env` file and the browser bundle has no reference to the variable
-- without the variable, the app returns HTTP 500 and logs `EXTERNAL_API_URL is not configured`
+- the image has no `.env` file and the browser bundle has no reference to the variables
+- if one variable is missing, the app returns HTTP 500 and logs which one
 
 ## Contributing
 
@@ -89,5 +126,5 @@ Run `make install-hooks` once per clone. It sets git's `core.hooksPath` to [`.gi
 
 ## Limitations
 
-- Paths are root-relative, so any path in `EXTERNAL_API_URL` is dropped: `https://example.com/api` plus `/health` gives `https://example.com/health`.
-- The API must be reachable from the **browser**. A Compose service name such as `http://api:8080` will not work.
+- Paths are root-relative, so any path in an API URL is dropped: `https://example.com/api` plus `/health` gives `https://example.com/health`.
+- Each API must be reachable from the **browser**. A Compose service name such as `http://api:8080` will not work.

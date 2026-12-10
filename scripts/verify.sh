@@ -10,18 +10,25 @@ trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "ok:   $*"; }
 
-for url in https://api-a.example.com https://api-b.example.com; do
-  CID=$(docker run -d -p 127.0.0.1::3000 -e EXTERNAL_API_URL="$url" "$IMAGE")
+for env in staging prod; do
+  users=https://users.$env.example.com
+  billing=https://billing.$env.example.com
+
+  CID=$(docker run -d -p 127.0.0.1::3000 -e USERS_API_URL="$users" -e BILLING_API_URL="$billing" "$IMAGE")
   addr=$(docker port "$CID" 3000/tcp)
   html=$(curl -fs --retry 20 --retry-delay 1 --retry-all-errors "http://$addr/")
 
-  for path in /actuator/health /swagger-ui/index.html /v3/api-docs; do
-    [[ $html == *"href=\"$url$path\""* ]] || fail "$url: missing API link $path"
+  for url in "$users" "$billing"; do
+    for path in /actuator/health /swagger-ui/index.html /v3/api-docs; do
+      # Once in the props tree and once in the context tree.
+      count=$(grep -oF "href=\"$url$path\"" <<<"$html" | wc -l || true)
+      [ "$count" -eq 2 ] || fail "$env: expected 2 links to $url$path, found $count"
+    done
   done
-  pass "$url: top-level and nested API links use the runtime URL"
+  pass "$env: links to both APIs, top-level and nested, use the runtime URLs"
 
-  [[ $html == *'href="/docs"'* ]] || fail "$url: internal link changed"
-  pass "$url: internal link stays same-host"
+  [[ $html == *'href="/docs"'* ]] || fail "$env: internal link changed"
+  pass "$env: internal link stays same-host"
 
   cleanup; CID=
 done
@@ -32,13 +39,13 @@ else
   fail "image contains: $out"
 fi
 
-# The name must not reach browser bundles either (it would if read client-side).
-docker run --rm --entrypoint sh "$IMAGE" -c '[ -d /app/.next/static ] && ! grep -rq EXTERNAL_API_URL /app/.next/static' \
-  || fail "EXTERNAL_API_URL found in the browser bundle"
-pass "browser bundle does not reference EXTERNAL_API_URL"
+# The names must not reach browser bundles either (they would if read client-side).
+docker run --rm --entrypoint sh "$IMAGE" -c '[ -d /app/.next/static ] && ! grep -rqE "(USERS|BILLING)_API_URL" /app/.next/static' \
+  || fail "API URL variable found in the browser bundle"
+pass "browser bundle does not reference the API URL variables"
 
 # Next.js keeps listening when startup fails, but answers every request with a 500.
-CID=$(docker run -d -p 127.0.0.1::3000 "$IMAGE")
+CID=$(docker run -d -p 127.0.0.1::3000 -e USERS_API_URL=https://users.example.com "$IMAGE")
 addr=$(docker port "$CID" 3000/tcp)
 status=000
 for _ in $(seq 20); do
@@ -48,5 +55,5 @@ for _ in $(seq 20); do
 done
 logs=$(docker logs "$CID" 2>&1)
 [ "$status" = 500 ] || fail "missing variable: expected HTTP 500, got $status"
-[[ $logs == *"EXTERNAL_API_URL is not configured"* ]] || fail "missing variable: no clear error in logs"
-pass "missing EXTERNAL_API_URL: HTTP 500 and a clear error in the logs"
+[[ $logs == *"BILLING_API_URL is not configured"* ]] || fail "missing variable: no clear error in logs"
+pass "one missing variable: HTTP 500 and a clear error in the logs"

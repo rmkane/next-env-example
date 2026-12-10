@@ -77,11 +77,11 @@ docker-dev: env ## Run the dev container with hot reload
 	@$(COMPOSE_DEV) up --build --renew-anon-volumes
 
 .PHONY: docker-build
-docker-build: ## Build the production image (no API URL needed)
+docker-build: ## Build the production image (no API URLs needed)
 	@docker build -t next-env-example:latest $(APP)
 
 .PHONY: docker-prod
-docker-prod: docker-build ## Run the production container with this machine's EXTERNAL_API_URL
+docker-prod: docker-build ## Run the production container with this machine's environment
 	@$(COMPOSE_PROD) up --no-build
 
 .PHONY: docker-down
