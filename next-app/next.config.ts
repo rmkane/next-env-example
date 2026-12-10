@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Self-contained server bundle, copied into the production image.
+  output: "standalone",
   experimental: {
     agentFeedback: true,
   },

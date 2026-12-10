@@ -1,0 +1,11 @@
+# Production: built image, no source mounted, no .env file inside.
+name: next-env-example
+
+services:
+  app:
+    image: next-env-example:latest
+    build: ./next-app
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      EXTERNAL_API_URL: ${EXTERNAL_API_URL:?set it when starting the container}

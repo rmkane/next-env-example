@@ -1,0 +1,19 @@
+# Development: hot reload from bind-mounted source.
+name: next-env-example-dev
+
+services:
+  app:
+    build:
+      context: ./next-app
+      dockerfile: Dockerfile.dev
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # No value: passed through only if set on the host. Otherwise Next.js reads
+      # the bind-mounted next-app/.env.
+      - EXTERNAL_API_URL
+    volumes:
+      - ./next-app:/app
+      # Keep the container's Linux dependencies and build output off the host.
+      - /app/node_modules
+      - /app/.next
