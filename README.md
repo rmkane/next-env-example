@@ -51,7 +51,7 @@ The components do not change.
 
 ## Quick start
 
-You need Node.js, pnpm, Docker and Make. Run `make` to list every command.
+You need Node.js, pnpm, Docker and Make. On Windows, use WSL. Run `make` to list every command.
 
 ```sh
 make install
@@ -65,6 +65,7 @@ Open <http://localhost:3000>. Each link shows where it points. No APIs are inclu
 | Command | Runs | URLs come from |
 | --- | --- | --- |
 | `make dev` | local dev server | your shell, else `next-app/.env` |
+| `make start` | local production server | your shell, else `next-app/.env` |
 | `make docker-dev` | dev container | your shell, else `next-app/.env` |
 | `make docker-prod` | production container | your shell only |
 
@@ -75,7 +76,7 @@ export USERS_API_URL=https://users.example.com
 export BILLING_API_URL=https://billing.example.com
 ```
 
-A real environment variable always wins over `.env`, one variable at a time, so you can override just one. `make dev` and `make docker-dev` create `next-app/.env` from [`.env.example`](next-app/.env.example) if it is missing. All of these use port 3000; stop containers with `make docker-down`.
+A real environment variable always wins over `.env`, one variable at a time, so you can override just one. `make dev`, `make start` and `make docker-dev` create `next-app/.env` from [`.env.example`](next-app/.env.example) if it is missing. All of these use port 3000; stop containers with `make docker-down`.
 
 Building the production image never needs the variables. Running it without them starts the container, but every page returns HTTP 500 and the log names the first missing one, such as `USERS_API_URL is not configured`.
 

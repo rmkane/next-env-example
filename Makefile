@@ -48,6 +48,10 @@ dev: env ## Run the dev server locally
 build: ## Build the app locally
 	@$(PNPM) build
 
+.PHONY: start
+start: env build ## Build, then run the production server locally
+	@$(PNPM) start
+
 .PHONY: clean
 clean: ## Remove local build output
 	rm -rf $(APP)/.next
